@@ -102,7 +102,7 @@ describe('Play error messages (2.05)', () => {
     it.each([
         [403, { error: { message: 'API not used', details: [{ reason: 'SERVICE_DISABLED' }] } }, 'api_disabled'],
         [403, { error: { message: 'The caller does not have permission' } }, 'no_permission'],
-        [401, { error: { message: 'Request had invalid authentication credentials.' } }, 'no_permission'],
+        [401, { error: { message: 'Request had invalid authentication credentials.' } }, 'token_rejected'],
         [404, { error: { message: 'Package not found: com.x' } }, 'app_not_found'],
         [429, { error: { message: 'Quota exceeded' } }, 'quota'],
         [503, null, 'unavailable'],
