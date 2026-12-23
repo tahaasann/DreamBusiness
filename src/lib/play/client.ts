@@ -1,6 +1,6 @@
+import { dropPlayToken } from './auth'
+import { playEndpoints } from './endpoints'
 import { PlayApiError, playErrorFromResponse } from './errors'
-
-const API_BASE = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications'
 
 /** Google's protobuf Timestamp as JSON. */
 export interface PlayTimestamp {
@@ -59,6 +59,7 @@ async function call<T>(url: string, init: RequestInit, { accessToken, fetchImpl 
     }
 
     const body = await response.json().catch(() => null)
+    if (response.status === 401) dropPlayToken(accessToken)
     if (!response.ok) throw playErrorFromResponse(response.status, body)
     return body as T
 }
@@ -73,7 +74,7 @@ export async function listPlayReviews(
     if (pageToken) params.set('token', pageToken)
 
     const body = await call<{ reviews?: PlayReview[]; tokenPagination?: { nextPageToken?: string } }>(
-        `${API_BASE}/${encodeURIComponent(packageName)}/reviews?${params}`,
+        `${playEndpoints().apiBase}/${encodeURIComponent(packageName)}/reviews?${params}`,
         { method: 'GET' },
         options
     )
@@ -91,7 +92,7 @@ export async function replyToPlayReview(
     options: PlayClientOptions
 ): Promise<{ replyText: string; lastEdited: string | null }> {
     const body = await call<{ result?: { replyText?: string; lastEdited?: PlayTimestamp } }>(
-        `${API_BASE}/${encodeURIComponent(packageName)}/reviews/${encodeURIComponent(reviewId)}:reply`,
+        `${playEndpoints().apiBase}/${encodeURIComponent(packageName)}/reviews/${encodeURIComponent(reviewId)}:reply`,
         { method: 'POST', body: JSON.stringify({ replyText }) },
         options
     )

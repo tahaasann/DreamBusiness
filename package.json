@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "sim": "node tools/play-simulator/dev.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.24",

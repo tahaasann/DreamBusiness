@@ -1,9 +1,9 @@
 import crypto from 'crypto'
 import type { ServiceAccountKey } from './service-account'
+import { GOOGLE_TOKEN_URL, playEndpoints } from './endpoints'
 import { PlayApiError, playErrorFromTokenResponse } from './errors'
 
 export const ANDROID_PUBLISHER_SCOPE = 'https://www.googleapis.com/auth/androidpublisher'
-const TOKEN_URL = 'https://oauth2.googleapis.com/token'
 
 /** Refresh a little before Google's expiry so a token never dies mid-request. */
 const EXPIRY_MARGIN_MS = 60_000
@@ -27,7 +27,7 @@ export function buildServiceAccountAssertion(key: ServiceAccountKey, nowMs: numb
     const claims = {
         iss: key.clientEmail,
         scope: ANDROID_PUBLISHER_SCOPE,
-        aud: TOKEN_URL,
+        aud: GOOGLE_TOKEN_URL,
         iat,
         exp: iat + 3600,
     }
@@ -58,7 +58,7 @@ export async function getPlayAccessToken(
 
     let response: Response
     try {
-        response = await fetchImpl(TOKEN_URL, {
+        response = await fetchImpl(playEndpoints().tokenUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: new URLSearchParams({
@@ -84,6 +84,16 @@ export async function getPlayAccessToken(
         expiresAt: now() + (body.expires_in ?? 3600) * 1000,
     })
     return body.access_token
+}
+
+/**
+ * Forgets a token Google answered with 401 (for example after the key was deleted),
+ * so the next call asks for a new one instead of reusing it for up to an hour.
+ */
+export function dropPlayToken(accessToken: string): void {
+    for (const [cacheKey, cached] of tokenCache) {
+        if (cached.accessToken === accessToken) tokenCache.delete(cacheKey)
+    }
 }
 
 /** For tests and for when a key is replaced or removed. */
